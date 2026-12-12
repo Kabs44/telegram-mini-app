@@ -3,171 +3,427 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мое Telegram Mini App</title>
-    <!-- Подключаем официальный скрипт Telegram Web App -->
+    <title>Мое Mini App</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            /* Используем переменные Telegram для адаптации под тему пользователя */
             background-color: var(--tg-theme-bg-color, #ffffff);
             color: var(--tg-theme-text-color, #000000);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 15px;
+            padding-bottom: 80px; /* место под нижнюю навигацию */
             min-height: 100vh;
         }
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-        }
+        .screen { display: none; animation: fadeIn 0.25s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-        h1 {
-            font-size: 24px;
-            margin-bottom: 20px;
-            text-align: center;
-        }
+        h1 { font-size: 22px; margin-bottom: 15px; }
+        h2 { font-size: 18px; margin-bottom: 12px; }
 
         .card {
             background: var(--tg-theme-secondary-bg-color, #f0f0f0);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
         }
 
-        .user-info p {
-            margin-bottom: 8px;
-            font-size: 16px;
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
         }
 
-        .user-info strong {
-            color: var(--tg-theme-link-color, #2481cc);
+        .avatar {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #fff);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: bold;
+            flex-shrink: 0;
         }
 
-        .status {
-            text-align: center;
-            padding: 10px;
-            border-radius: 8px;
-            margin-top: 15px;
-            font-size: 14px;
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 10px;
+            background: var(--tg-theme-bg-color, #fff);
+            color: var(--tg-theme-text-color, #000);
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
         }
-
-        .status.success {
-            background: #4caf50;
-            color: white;
-        }
-
-        .status.error {
-            background: #f44336;
-            color: white;
-        }
+        textarea { min-height: 80px; margin-top: 8px; }
 
         button {
-            width: 100%;
-            padding: 15px;
+            padding: 12px 16px;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             background: var(--tg-theme-button-color, #2481cc);
-            color: var(--tg-theme-button-text-color, #ffffff);
-            font-size: 16px;
+            color: var(--tg-theme-button-text-color, #fff);
+            font-size: 15px;
             font-weight: 500;
             cursor: pointer;
+            width: 100%;
             margin-top: 10px;
         }
+        button:active { opacity: 0.7; }
+        button.secondary {
+            background: var(--tg-theme-secondary-bg-color, #eee);
+            color: var(--tg-theme-text-color, #000);
+        }
+        button.danger { background: #e53935; color: #fff; }
+        button.small { width: auto; padding: 8px 12px; font-size: 13px; margin-top: 0; }
 
-        button:active {
-            opacity: 0.8;
+        .note {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .note-title { font-weight: 600; margin-bottom: 6px; }
+        .note-text { font-size: 14px; opacity: 0.85; margin-bottom: 10px; white-space: pre-wrap; }
+        .note-actions { display: flex; gap: 8px; }
+        .note-actions button { flex: 1; }
+
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            opacity: 0.6;
+        }
+
+        /* Нижняя навигация */
+        .navbar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: var(--tg-theme-bg-color, #fff);
+            border-top: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            padding: 8px 0;
+            z-index: 100;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.6;
+            border: none;
+            background: transparent;
+            color: var(--tg-theme-text-color, #000);
+            margin: 0;
+        }
+        .nav-item.active { opacity: 1; color: var(--tg-theme-button-color, #2481cc); }
+        .nav-item .icon { font-size: 22px; display: block; margin-bottom: 2px; }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+        }
+        .setting-row:last-child { border-bottom: none; }
+
+        select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.1);
+            background: var(--tg-theme-bg-color, #fff);
+            color: var(--tg-theme-text-color, #000);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #fff);
+            font-size: 12px;
         }
     </style>
 </head>
 <body>
-    <div class="container">
+
+    <!-- ЭКРАН: ГЛАВНАЯ -->
+    <div class="screen active" id="screen-home">
         <h1>🚀 Мое Mini App</h1>
-        
-        <div class="card user-info" id="user-info">
-            <p>Загрузка данных пользователя...</p>
+        <div class="card">
+            <div class="row">
+                <div class="avatar" id="avatar">?</div>
+                <div style="flex:1;">
+                    <div id="user-name">Загрузка...</div>
+                    <div style="font-size:13px; opacity:0.7;" id="user-id"></div>
+                </div>
+            </div>
         </div>
 
         <div class="card">
-            <h3 style="margin-bottom: 10px;">Действия</h3>
-            <button id="show-alert-btn">Показать уведомление</button>
-            <button id="close-btn" style="margin-top: 10px;">Закрыть приложение</button>
+            <h2>Быстрые действия</h2>
+            <button onclick="shareApp()">📤 Поделиться приложением</button>
+            <button class="secondary" onclick="copyLink()">📋 Скопировать ссылку</button>
+            <button class="secondary" onclick="showVibration()">📳 Проверить вибрацию</button>
         </div>
 
-        <div class="status" id="status" style="display: none;"></div>
+        <div class="card">
+            <h2>Статистика</h2>
+            <div class="row">
+                <span>Заметок сохранено:</span>
+                <span class="badge" id="notes-count">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН: ЗАМЕТКИ -->
+    <div class="screen" id="screen-notes">
+        <h1>📝 Мои заметки</h1>
+
+        <div class="card">
+            <input type="text" id="note-title" placeholder="Заголовок">
+            <textarea id="note-text" placeholder="Текст заметки..."></textarea>
+            <button onclick="addNote()">➕ Добавить заметку</button>
+        </div>
+
+        <div id="notes-list"></div>
+    </div>
+
+    <!-- ЭКРАН: НАСТРОЙКИ -->
+    <div class="screen" id="screen-settings">
+        <h1>⚙️ Настройки</h1>
+
+        <div class="card">
+            <div class="setting-row">
+                <span>Тема оформления</span>
+                <select id="theme-select" onchange="changeTheme()">
+                    <option value="light">Светлая</option>
+                    <option value="dark">Тёмная</option>
+                    <option value="auto">Системная</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <span>Версия приложения</span>
+                <span class="badge">1.1.0</span>
+            </div>
+            <div class="setting-row">
+                <span>Платформа</span>
+                <span id="platform-label">-</span>
+            </div>
+        </div>
+
+        <button class="danger" onclick="clearAllNotes()">🗑️ Удалить все заметки</button>
+    </div>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+    <div class="navbar">
+        <button class="nav-item active" onclick="switchScreen('home', this)">
+            <span class="icon">🏠</span>Главная
+        </button>
+        <button class="nav-item" onclick="switchScreen('notes', this)">
+            <span class="icon">📝</span>Заметки
+        </button>
+        <button class="nav-item" onclick="switchScreen('settings', this)">
+            <span class="icon">⚙️</span>Настройки
+        </button>
     </div>
 
     <script>
-        // Инициализация Telegram Web App
+        // ===== ИНИЦИАЛИЗАЦИЯ =====
         const tg = window.Telegram.WebApp;
-        
-        // Сообщаем Telegram, что приложение готово к работе
         tg.ready();
-        
-        // Разворачиваем приложение на весь экран
         tg.expand();
 
-        // Получаем данные пользователя
         const user = tg.initDataUnsafe.user;
-        const userInfoDiv = document.getElementById('user-info');
-        const statusDiv = document.getElementById('status');
+        const platformLabel = document.getElementById('platform-label');
+        platformLabel.textContent = tg.platform || 'unknown';
 
-        // Функция для показа статуса
-        function showStatus(message, type = 'success') {
-            statusDiv.textContent = message;
-            statusDiv.className = `status ${type}`;
-            statusDiv.style.display = 'block';
-            
-            setTimeout(() => {
-                statusDiv.style.display = 'none';
-            }, 3000);
-        }
-
-        // Отображаем данные пользователя
+        // Данные пользователя
         if (user) {
-            userInfoDiv.innerHTML = `
-                <p><strong>Имя:</strong> ${user.first_name} ${user.last_name || ''}</p>
-                <p><strong>Username:</strong> @${user.username || 'не указан'}</p>
-                <p><strong>ID:</strong> ${user.id}</p>
-                <p><strong>Язык:</strong> ${user.language_code || 'не определен'}</p>
-            `;
+            const fullName = (user.first_name + ' ' + (user.last_name || '')).trim();
+            document.getElementById('user-name').textContent = fullName;
+            document.getElementById('user-id').textContent = 'ID: ' + user.id;
+            document.getElementById('avatar').textContent = user.first_name[0].toUpperCase();
         } else {
-            userInfoDiv.innerHTML = '<p>Данные пользователя недоступны.</p>';
+            document.getElementById('user-name').textContent = 'Гость';
+            document.getElementById('user-id').textContent = 'Откройте через бота';
         }
 
-        // Настраиваем главную кнопку внизу экрана
-        tg.MainButton.setText('Главная кнопка');
+        // ===== НАВИГАЦИЯ =====
+        function switchScreen(name, btn) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + name).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            tg.HapticFeedback.selectionChanged();
+            renderNotes();
+        }
+
+        // ===== ЗАМЕТКИ (localStorage) =====
+        function getNotes() {
+            try {
+                return JSON.parse(localStorage.getItem('tg_notes') || '[]');
+            } catch (e) { return []; }
+        }
+        function saveNotes(notes) {
+            localStorage.setItem('tg_notes', JSON.stringify(notes));
+            updateCounter();
+        }
+        function updateCounter() {
+            document.getElementById('notes-count').textContent = getNotes().length;
+        }
+
+        function addNote() {
+            const title = document.getElementById('note-title').value.trim();
+            const text = document.getElementById('note-text').value.trim();
+            if (!title && !text) {
+                tg.showAlert('Введите заголовок или текст');
+                return;
+            }
+            const notes = getNotes();
+            notes.unshift({
+                id: Date.now(),
+                title: title || 'Без названия',
+                text: text
+            });
+            saveNotes(notes);
+            document.getElementById('note-title').value = '';
+            document.getElementById('note-text').value = '';
+            tg.HapticFeedback.notificationOccurred('success');
+            renderNotes();
+        }
+
+        function deleteNote(id) {
+            if (!confirm('Удалить заметку?')) return;
+            const notes = getNotes().filter(n => n.id !== id);
+            saveNotes(notes);
+            tg.HapticFeedback.notificationOccurred('error');
+            renderNotes();
+        }
+
+        function sendNoteToChat(id) {
+            const note = getNotes().find(n => n.id === id);
+            if (!note) return;
+            // Открывает выбор чата и отправляет inline-запрос
+            tg.switchInlineQuery(note.text || note.title, ['users', 'groups', 'channels']);
+        }
+
+        function copyNote(id) {
+            const note = getNotes().find(n => n.id === id);
+            if (!note) return;
+            navigator.clipboard.writeText(note.title + '\n\n' + note.text)
+                .then(() => {
+                    tg.showPopup({
+                        title: 'Скопировано!',
+                        type: 'success'
+                    });
+                    tg.HapticFeedback.notificationOccurred('success');
+                })
+                .catch(() => tg.showAlert('Не удалось скопировать'));
+        }
+
+        function renderNotes() {
+            const list = document.getElementById('notes-list');
+            const notes = getNotes();
+            if (notes.length === 0) {
+                list.innerHTML = '<div class="empty">📭 Пока нет заметок.<br>Добавьте первую!</div>';
+                return;
+            }
+            list.innerHTML = notes.map(n => `
+                <div class="note">
+                    <div class="note-title">${escapeHtml(n.title)}</div>
+                    <div class="note-text">${escapeHtml(n.text)}</div>
+                    <div class="note-actions">
+                        <button class="small secondary" onclick="copyNote(${n.id})">📋</button>
+                        <button class="small secondary" onclick="sendNoteToChat(${n.id})">📤 В чат</button>
+                        <button class="small danger" onclick="deleteNote(${n.id})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearAllNotes() {
+            if (!confirm('Удалить ВСЕ заметки? Это необратимо.')) return;
+            localStorage.removeItem('tg_notes');
+            renderNotes();
+            updateCounter();
+            tg.showPopup({ title: 'Удалено', type: 'success' });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[m]));
+        }
+
+        // ===== ГЛАВНАЯ КНОПКА (контекстная) =====
+        tg.MainButton.setText('➕ Новая заметка');
         tg.MainButton.show();
-        
-        // Обработчик нажатия на главную кнопку
         tg.MainButton.onClick(() => {
-            tg.showAlert('Вы нажали на главную кнопку!');
+            // Переключаемся на экран заметок
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-notes').classList.add('active');
+            document.querySelectorAll('.nav-item').forEach((b,i) => b.classList.toggle('active', i === 1));
+            document.getElementById('note-title').focus();
             tg.HapticFeedback.impactOccurred('medium');
         });
 
-        // Обработчик кнопки "Показать уведомление"
-        document.getElementById('show-alert-btn').addEventListener('click', () => {
-            tg.showAlert('Это тестовое уведомление!');
-            tg.HapticFeedback.notificationOccurred('success');
-            showStatus('Уведомление показано!');
-        });
-
-        // Обработчик кнопки "Закрыть приложение"
-        document.getElementById('close-btn').addEventListener('click', () => {
-            if (confirm('Вы уверены, что хотите закрыть приложение?')) {
-                tg.close();
+        // ===== ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ =====
+        function shareApp() {
+            const url = window.location.href.split('?')[0];
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Мое Mini App',
+                    text: 'Попробуй моё приложение в Telegram!',
+                    url: url
+                }).catch(() => {});
+            } else {
+                // Фоллбэк: открываем диалог пересылки через inline
+                tg.switchInlineQuery(url, ['users', 'groups']);
             }
-        });
+            tg.HapticFeedback.notificationOccurred('success');
+        }
 
-        // Логируем в консоль для отладки
-        console.log('Telegram Web App initialized');
-        console.log('User data:', user);
-        console.log('Init data:', tg.initData);
+        function copyLink() {
+            const url = window.location.href.split('?')[0];
+            navigator.clipboard.writeText(url).then(() => {
+                tg.showPopup({ title: 'Ссылка скопирована', type: 'success' });
+            });
+        }
+
+        function showVibration() {
+            tg.HapticFeedback.impactOccurred('heavy');
+            setTimeout(() => tg.HapticFeedback.notificationOccurred('warning'), 300);
+            setTimeout(() => tg.HapticFeedback.notificationOccurred('success'), 600);
+        }
+
+        function changeTheme() {
+            const theme = document.getElementById('theme-select').value;
+            if (theme === 'light') {
+                tg.setHeaderColor('#ffffff');
+                tg.setBackgroundColor('#ffffff');
+            } else if (theme === 'dark') {
+                tg.setHeaderColor('#0f0f0f');
+                tg.setBackgroundColor('#0f0f0f');
+            } else {
+                tg.setHeaderColor(); // сброс к системной
+                tg.setBackgroundColor();
+            }
+            tg.HapticFeedback.selectionChanged();
+        }
+
+        // ===== СТАРТ =====
+        renderNotes();
+        updateCounter();
+
+        console.log('Mini App v1.1.0 запущен');
+        console.log('Платформа:', tg.platform);
+        console.log('Тема:', tg.colorScheme);
     </script>
 </body>
 </html>
