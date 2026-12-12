@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мое Telegram Mini App</title>
+    <!-- Подключаем официальный скрипт Telegram Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Используем переменные Telegram для адаптации под тему пользователя */
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .card {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .user-info p {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .user-info strong {
+            color: var(--tg-theme-link-color, #2481cc);
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status.error {
+            background: #f44336;
+            color: white;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:active {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Мое Mini App</h1>
+        
+        <div class="card user-info" id="user-info">
+            <p>Загрузка данных пользователя...</p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 10px;">Действия</h3>
+            <button id="show-alert-btn">Показать уведомление</button>
+            <button id="close-btn" style="margin-top: 10px;">Закрыть приложение</button>
+        </div>
+
+        <div class="status" id="status" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        
+        // Сообщаем Telegram, что приложение готово к работе
+        tg.ready();
+        
+        // Разворачиваем приложение на весь экран
+        tg.expand();
+
+        // Получаем данные пользователя
+        const user = tg.initDataUnsafe.user;
+        const userInfoDiv = document.getElementById('user-info');
+        const statusDiv = document.getElementById('status');
+
+        // Функция для показа статуса
+        function showStatus(message, type = 'success') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Отображаем данные пользователя
+        if (user) {
+            userInfoDiv.innerHTML = `
+                <p><strong>Имя:</strong> ${user.first_name} ${user.last_name || ''}</p>
+                <p><strong>Username:</strong> @${user.username || 'не указан'}</p>
+                <p><strong>ID:</strong> ${user.id}</p>
+                <p><strong>Язык:</strong> ${user.language_code || 'не определен'}</p>
+            `;
+        } else {
+            userInfoDiv.innerHTML = '<p>Данные пользователя недоступны.</p>';
+        }
+
+        // Настраиваем главную кнопку внизу экрана
+        tg.MainButton.setText('Главная кнопка');
+        tg.MainButton.show();
+        
+        // Обработчик нажатия на главную кнопку
+        tg.MainButton.onClick(() => {
+            tg.showAlert('Вы нажали на главную кнопку!');
+            tg.HapticFeedback.impactOccurred('medium');
+        });
+
+        // Обработчик кнопки "Показать уведомление"
+        document.getElementById('show-alert-btn').addEventListener('click', () => {
+            tg.showAlert('Это тестовое уведомление!');
+            tg.HapticFeedback.notificationOccurred('success');
+            showStatus('Уведомление показано!');
+        });
+
+        // Обработчик кнопки "Закрыть приложение"
+        document.getElementById('close-btn').addEventListener('click', () => {
+            if (confirm('Вы уверены, что хотите закрыть приложение?')) {
+                tg.close();
+            }
+        });
+
+        // Логируем в консоль для отладки
+        console.log('Telegram Web App initialized');
+        console.log('User data:', user);
+        console.log('Init data:', tg.initData);
+    </script>
+</body>
+</html>
